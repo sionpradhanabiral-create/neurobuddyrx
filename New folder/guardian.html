@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NeuroGuard Command 🏥 | Doctor & Guardian Live Monitor</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: #050811; color: #f8fafc; padding: 16px; }
+    .container { max-width: 1180px; margin: 0 auto; }
+    header {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+      background: linear-gradient(120deg, #0f172a, #1e1b4b); border: 1px solid #38bdf8;
+      padding: 14px 18px; border-radius: 12px; margin-bottom: 16px;
+    }
+    header h1 { font-size: 1.3rem; color: #38bdf8; }
+    .status-pill { padding: 5px 12px; border-radius: 99px; font-weight: 800; font-size: 0.8rem; background: #064e3b; color: #6ee7b7; }
+    .status-pill.sos { background: #991b1b; color: #fecaca; animation: blink 1s infinite; }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+    .sos-banner {
+      display: none; background: linear-gradient(135deg, #7f1d1d, #450a0a); border: 2px solid #f87171;
+      padding: 16px; border-radius: 12px; margin-bottom: 16px; text-align: center;
+    }
+    .sos-banner h2 { font-size: 1.35rem; color: #fecaca; margin-bottom: 6px; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; }
+    .card { background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; padding: 16px; }
+    .card h3 { font-size: 0.95rem; color: #38bdf8; border-bottom: 1px solid #1e293b; padding-bottom: 7px; margin-bottom: 10px; }
+    .stat-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px dashed #1e293b; font-size: 0.85rem; }
+    .tag { background: #1e293b; color: #e2e8f0; padding: 3px 8px; border-radius: 5px; font-size: 0.75rem; display: inline-block; margin: 2px; }
+    .log-box { background: #050811; border: 1px solid #1e293b; border-radius: 8px; padding: 10px; height: 175px; overflow-y: auto; font-family: monospace; font-size: 0.75rem; color: #cbd5e1; }
+    button { background: #10b981; color: #fff; border: none; padding: 8px 13px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>🏥 NEUROGUARD COMMAND CENTER</h1>
+      <p style="font-size:0.8rem; color:#94a3b8;">Attending Doctor & Family Guardian Live Remote Monitor</p>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <button style="background:#2563eb;" onclick="requestFreshSync()">🔄 Request Live Sync</button>
+      <div class="status-pill" id="liveBadge">🟢 LIVE TELEMETRY CONNECTED</div>
+    </div>
+  </header>
+
+  <div class="sos-banner" id="sosAlertBox">
+    <h2>🚨 CRITICAL EMERGENCY: IMMEDIATE AMBULANCE DISPATCHED!</h2>
+    <p id="sosDetails" style="font-size:0.9rem; color:#ffe4e6;">Patient vitals crossed Tier-3 critical threshold. 108 Ambulance has been automatically dispatched with GPS & medical history.</p>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>👤 Patient Identity & Medical History</h3>
+      <div class="stat-row"><span>Patient Name:</span><strong id="gName">Waiting for Patient App...</strong></div>
+      <div class="stat-row"><span>Patient Age:</span><strong id="gAge">--</strong></div>
+      <div class="stat-row"><span>GPS Coordinates:</span><strong id="gGps">--</strong></div>
+      <div style="margin-top:8px; font-size:0.78rem; color:#94a3b8;">Pre-Existing Conditions & Drug Flags:</div>
+      <div id="gHistory" style="margin-top:5px;"><span class="tag">None synced yet</span></div>
+      <button style="margin-top:10px;" onclick="openPatientMap()">📍 Open Patient Location in Google Maps</button>
+    </div>
+
+    <div class="card">
+      <h3>💓 Live Biometric Vitals Stream</h3>
+      <div class="stat-row"><span>Contactless Pulse (rPPG):</span><strong id="gBpm" style="color:#34d399;">-- BPM</strong></div>
+      <div class="stat-row"><span>CN VII Facial Symmetry:</span><strong id="gSym" style="color:#38bdf8;">--</strong></div>
+      <div class="stat-row"><span>Vagal Nerve Jitter:</span><strong id="gJitter" style="color:#c084fc;">--</strong></div>
+      <div class="stat-row"><span>Anomaly Risk Index:</span><strong id="gScore" style="color:#fbbf24;">-- / 100</strong></div>
+      <div class="stat-row"><span>Last Synced:</span><strong id="gTime">--</strong></div>
+    </div>
+
+    <div class="card">
+      <h3>📡 Live Clinical Event & Ambulance Log</h3>
+      <div class="log-box" id="gLog">
+        <div>[SYSTEM] Listening for real-time packets from Patient Edge App...</div>
+      </div>
+    </div>
+
+    <div class="card" style="grid-column: 1 / -1; border: 1px solid #10b981;">
+      <h3 style="color:#34d399;">💬 Live Two-Way Doctor & Patient Tele-Consult Chat</h3>
+      <div class="log-box" id="guardianChatBox" style="height:145px; margin-bottom:8px; font-family:'Segoe UI', sans-serif; font-size:0.83rem;">
+        <div style="color:#94a3b8;"><i>Waiting for messages from Patient App... Type medical advice or click a quick clinical order below.</i></div>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+        <button style="background:#dc2626; font-size:0.75rem;" onclick="sendDoctorQuick('⛔ STOP: Do NOT take Aspirin or water. Stay lying on your left side—108 Ambulance is on the way!')">⛔ Order: Hold Aspirin + 108 En Route</button>
+        <button style="background:#2563eb; font-size:0.75rem;" onclick="sendDoctorQuick('🩺 Vitals reviewed. Take 1 Paracetamol 500mg after light food and re-scan in 30 mins.')">💊 Order: Paracetamol + Re-Scan</button>
+        <button style="background:#7c3aed; font-size:0.75rem;" onclick="sendDoctorQuick('📹 Please hold the camera steady on your forehead for 10 seconds so I can verify your pulse.')">🎥 Request: 10s Pulse Check</button>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <input type="text" id="docReplyInput" placeholder="✍️ Type medical instruction or reassurance to patient..." style="flex:1; background:#050811; color:#fff; border:1px solid #334155; padding:9px 12px; border-radius:8px; font-size:0.85rem;" onkeydown="if(event.key==='Enter') sendDoctorReply()" />
+        <button style="background:#10b981; padding:9px 18px;" onclick="sendDoctorReply()">Send to Patient 📨</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  let lastLoggedKey = "";
+  let currentLat = "32.2750", currentLon = "75.6520";
+  const liveChannel = new BroadcastChannel("NEUROECHO_SYNC_BUS");
+
+  function requestFreshSync() {
+    liveChannel.postMessage({ type: "REQUEST_SYNC" });
+    syncFromPatient();
+  }
+
+  function applyPatientPayload(data) {
+    if (!data) return;
+    document.getElementById("gName").innerText = data.name;
+    document.getElementById("gAge").innerText = data.age + " Years";
+    document.getElementById("gGps").innerText = `${data.lat}° N, ${data.lon}° E`;
+    currentLat = data.lat; currentLon = data.lon;
+
+    document.getElementById("gBpm").innerText = data.bpm;
+    document.getElementById("gSym").innerText = data.symmetry;
+    document.getElementById("gJitter").innerText = data.jitter;
+    document.getElementById("gScore").innerText = data.riskScore;
+    document.getElementById("gTime").innerText = data.timestamp;
+
+    const histDiv = document.getElementById("gHistory");
+    histDiv.innerHTML = (data.history && data.history.length)
+      ? data.history.map(h => `<span class="tag" style="border:1px solid #a855f7;">🩺 ${h}</span>`).join("")
+      : `<span class="tag">No chronic conditions reported</span>`;
+
+    const badge = document.getElementById("liveBadge");
+    const sosBox = document.getElementById("sosAlertBox");
+
+    if (data.critical) {
+      badge.className = "status-pill sos";
+      badge.innerText = "🚨 CRITICAL SOS · 108 DISPATCHED";
+      sosBox.style.display = "block";
+      document.getElementById("sosDetails").innerText =
+        `CRITICAL ALERT for ${data.name} (Age ${data.age})! Pulse: ${data.bpm}, Symmetry: ${data.symmetry}. 108 Ambulance dispatched to ${data.lat}° N, ${data.lon}° E. Contraindication Warning sent: DO NOT give Aspirin prior to CT scan.`;
+    } else {
+      badge.className = "status-pill";
+      badge.innerText = "🟢 PATIENT STABLE · LIVE MONITORING";
+      sosBox.style.display = "none";
+    }
+
+    const key = `${data.timestamp}_${data.lastEvent}`;
+    if (key !== lastLoggedKey) {
+      lastLoggedKey = key;
+      const log = document.getElementById("gLog");
+      const color = data.critical ? "#f87171" : "#6ee7b7";
+      log.innerHTML += `<div style="color:${color}; margin-top:4px;">[${data.timestamp}] ${data.lastEvent} (Pulse: ${data.bpm} | Index: ${data.riskScore})</div>`;
+      log.scrollTop = log.scrollHeight;
+    }
+  }
+
+  function syncFromPatient() {
+    const raw = localStorage.getItem("NEUROECHO_LIVE_STATE");
+    if (raw) applyPatientPayload(JSON.parse(raw));
+  }
+
+  function openPatientMap() {
+    window.open(`https://google.com{currentLat},${currentLon}`, "_blank");
+  }
+
+  function sendDoctorReply() {
+    const inp = document.getElementById("docReplyInput");
+    const msg = inp.value.trim();
+    if (!msg) return;
+    inp.value = "";
+    pushDoctorMessage(msg);
+  }
+
+  function sendDoctorQuick(msg) {
+    pushDoctorMessage(msg);
+  }
+
+  function pushDoctorMessage(text) {
+    const thread = JSON.parse(localStorage.getItem("NEUROECHO_DOC_CHAT") || "[]");
+    thread.push({
+      sender: "doctor",
+      name: "Dr. Verma (Attending)",
+      text: text,
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    });
+    localStorage.setItem("NEUROECHO_DOC_CHAT", JSON.stringify(thread));
+    liveChannel.postMessage({ type: "CHAT_UPDATE", thread });
+    if (window.opener && !window.opener.closed) {
+      window.opener.postMessage({ type: "CHAT_UPDATE", thread }, "*");
+    }
+    renderGuardianChat();
+  }
+
+  function renderGuardianChat() {
+    const thread = JSON.parse(localStorage.getItem("NEUROECHO_DOC_CHAT") || "[]");
+    const box = document.getElementById("guardianChatBox");
+    if (!box || !thread.length) return;
+    box.innerHTML = thread.map(m => {
+      if (m.sender === "patient") {
+        return `<div style="margin-bottom:6px; padding:6px 10px; background:#1e293b; border-left:3px solid #a855f7; border-radius:6px;"><b>🧑 ${m.name} (${m.time}):</b> ${m.text}</div>`;
+      } else {
+        return `<div style="margin-bottom:6px; padding:6px 10px; background:#064e3b; border-left:3px solid #34d399; border-radius:6px; color:#ecfdf5;"><b>🩺 You / Attending Doctor (${m.time}):</b> ${m.text}</div>`;
+      }
+    }).join("");
+    box.scrollTop = box.scrollHeight;
+  }
+
+  liveChannel.onmessage = (ev) => {
+    if (!ev.data) return;
+    if (ev.data.type === "VITALS_UPDATE") {
+      localStorage.setItem("NEUROECHO_LIVE_STATE", JSON.stringify(ev.data));
+      applyPatientPayload(ev.data);
+    } else if (ev.data.type === "CHAT_UPDATE") {
+      localStorage.setItem("NEUROECHO_DOC_CHAT", JSON.stringify(ev.data.thread));
+      renderGuardianChat();
+    }
+  };
+
+  window.addEventListener("message", (ev) => {
+    if (!ev.data) return;
+    if (ev.data.type === "VITALS_UPDATE") applyPatientPayload(ev.data);
+    if (ev.data.type === "CHAT_UPDATE") {
+      localStorage.setItem("NEUROECHO_DOC_CHAT", JSON.stringify(ev.data.thread));
+      renderGuardianChat();
+    }
+  });
+
+  window.addEventListener("storage", (e) => {
+    if (e.key === "NEUROECHO_LIVE_STATE") syncFromPatient();
+    if (e.key === "NEUROECHO_DOC_CHAT") renderGuardianChat();
+  });
+
+  setInterval(() => { syncFromPatient(); renderGuardianChat(); }, 600);
+  syncFromPatient();
+  renderGuardianChat();
+  requestFreshSync();
+</script>
+</body>
+</html>
+
+
